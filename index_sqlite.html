@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartStay - Управление бронированием</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+            border-bottom: 2px solid var(--tg-theme-button-color, #2481cc);
+        }
+
+        .header h1 {
+            color: var(--tg-theme-button-color, #2481cc);
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .user-info {
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .user-info img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            border-radius: 10px;
+            padding: 5px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--tg-theme-button-color, #2481cc);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .priority-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .special-dates-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .booking-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn {
+            background: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            width: 100%;
+            margin: 5px 0;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+        }
+
+        .btn-success {
+            background: #2ed573;
+        }
+
+        .btn-warning {
+            background: #ffa502;
+        }
+
+        .status {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            display: inline-block;
+            margin: 5px 0;
+        }
+
+        .status.priority {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .status.waiting {
+            background: #ffa502;
+            color: white;
+        }
+
+        .status.available {
+            background: #2ed573;
+            color: white;
+        }
+
+        .date-picker {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--tg-theme-button-color, #2481cc);
+            border-radius: 10px;
+            font-size: 16px;
+            margin: 10px 0;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        .admin-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .admin-panel h3 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .queue-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .queue-number {
+            background: rgba(255,255,255,0.3);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .special-date {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--tg-theme-button-color, #2481cc);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid var(--tg-theme-button-color, #2481cc);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .info-text {
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: center;
+            color: var(--tg-theme-text-color, #000000);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏖️ SmartStay</h1>
+            <p>Управление бронированием особых дат</p>
+        </div>
+
+        <div class="user-info">
+            <img id="userPhoto" src="" alt="Фото пользователя">
+            <h3 id="userName">Загрузка...</h3>
+            <p id="userRole">Владелец</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('priority')">Очередь</div>
+            <div class="tab" onclick="switchTab('booking')">Бронирование</div>
+            <div class="tab" onclick="switchTab('admin')">Админ</div>
+        </div>
+
+        <div id="priority-tab" class="tab-content active">
+            <div class="card priority-card">
+                <h3>🎯 Ваша позиция в очереди</h3>
+                <div id="priorityStatus" class="status priority">Загрузка...</div>
+                <div id="priorityInfo">
+                    <p>Ожидание распределения особых дат</p>
+                </div>
+            </div>
+
+            <div class="card special-dates-card">
+                <h3>📅 Особые даты</h3>
+                <div id="specialDatesList">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Загрузка особых дат...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🔔 Уведомления</h3>
+                <button class="btn" onclick="toggleNotifications()">
+                    <span id="notificationStatus">🔕 Уведомления выключены</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="booking-tab" class="tab-content">
+            <div class="card booking-card">
+                <h3>📅 Забронировать дату</h3>
+                <input type="date" id="bookingDate" class="date-picker" min="">
+                <button class="btn" onclick="bookDate()">Забронировать</button>
+            </div>
+
+            <div class="card">
+                <h3>📋 Мои бронирования</h3>
+                <div id="myBookings">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Загрузка бронирований...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="admin-tab" class="tab-content">
+            <div class="admin-panel">
+                <h3>🛠️ Панель администратора</h3>
+                <button class="btn" onclick="showAddSpecialDate()">Добавить особую дату</button>
+                <button class="btn" onclick="showQueueManagement()">Управление очередью</button>
+                <button class="btn" onclick="startAllocation()">Запустить распределение</button>
+            </div>
+
+            <div id="addSpecialDateForm" class="card hidden">
+                <h3>Добавить особую дату</h3>
+                <input type="text" id="specialDateName" placeholder="Название (например, Новый год)" class="date-picker">
+                <input type="date" id="specialDateStart" class="date-picker">
+                <input type="date" id="specialDateEnd" class="date-picker">
+                <button class="btn btn-success" onclick="addSpecialDate()">Добавить</button>
+                <button class="btn btn-danger" onclick="hideAddSpecialDate()">Отмена</button>
+            </div>
+
+            <div id="queueManagement" class="card hidden">
+                <h3>Управление очередью</h3>
+                <div id="queueList">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Загрузка очереди...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="notification" class="notification"></div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        let user = null;
+        let isAdmin = false;
+        let currentTab = 'priority';
+
+        async function initApp() {
+            tg.ready();
+            tg.expand();
+            
+            user = tg.initDataUnsafe?.user;
+            if (user) {
+                document.getElementById('userName').textContent = `${user.first_name} ${user.last_name || ''}`.trim();
+                document.getElementById('userPhoto').src = user.photo_url || 'https://via.placeholder.com/50';
+                
+                isAdmin = user.id === 1053485864;
+                if (isAdmin) {
+                    document.getElementById('userRole').textContent = 'Администратор';
+                }
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('bookingDate').min = today;
+
+            await loadPriorityStatus();
+            await loadSpecialDates();
+            await loadMyBookings();
+            if (isAdmin) {
+                await loadQueueManagement();
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            currentTab = tabName;
+
+            if (tabName === 'priority') {
+                loadPriorityStatus();
+                loadSpecialDates();
+            } else if (tabName === 'booking') {
+                loadMyBookings();
+            } else if (tabName === 'admin' && isAdmin) {
+                loadQueueManagement();
+            }
+        }
+
+        async function loadPriorityStatus() {
+            try {
+                const statusEl = document.getElementById('priorityStatus');
+                const infoEl = document.getElementById('priorityInfo');
+                
+                statusEl.textContent = 'Позиция в очереди: 1';
+                statusEl.className = 'status waiting';
+                infoEl.innerHTML = '<p>Ожидание вашего хода</p>';
+            } catch (error) {
+                console.error('Ошибка загрузки статуса:', error);
+                showNotification('Ошибка загрузки данных', 'error');
+            }
+        }
+
+        // Загрузка особых дат
+        async function loadSpecialDates() {
+            try {
+                const container = document.getElementById('specialDatesList');
+                container.innerHTML = `
+                    <div class="special-date">
+                        <h4>Новый год</h4>
+                        <p>20.12.2024 - 05.01.2025</p>
+                        <p>Статус: Ожидание</p>
+                    </div>
+                    <div class="special-date">
+                        <h4>Август</h4>
+                        <p>01.08.2024 - 31.08.2024</p>
+                        <p>Статус: Ожидание</p>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Ошибка загрузки особых дат:', error);
+                showNotification('Ошибка загрузки особых дат', 'error');
+            }
+        }
+
+        async function loadMyBookings() {
+            try {
+                const container = document.getElementById('myBookings');
+                container.innerHTML = '<p>У вас нет активных бронирований</p>';
+            } catch (error) {
+                console.error('Ошибка загрузки бронирований:', error);
+                showNotification('Ошибка загрузки бронирований', 'error');
+            }
+        }
+
+        async function loadQueueManagement() {
+            try {
+                const container = document.getElementById('queueList');
+                container.innerHTML = `
+                    <div class="queue-item">
+                        <div>
+                            <div class="queue-number">1</div>
+                        </div>
+                        <div>
+                            <strong>${user.first_name} ${user.last_name || ''}</strong>
+                            <p>ID: ${user.id}</p>
+                        </div>
+                        <div>
+                            <button class="btn btn-warning" onclick="moveUp(${user.id})">↑</button>
+                            <button class="btn btn-warning" onclick="moveDown(${user.id})">↓</button>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Ошибка загрузки очереди:', error);
+                showNotification('Ошибка загрузки очереди', 'error');
+            }
+        }
+
+        async function bookDate() {
+            const date = document.getElementById('bookingDate').value;
+            if (!date) {
+                showNotification('Выберите дату', 'error');
+                return;
+            }
+
+            try {
+                showNotification('Дата успешно забронирована!', 'success');
+                loadMyBookings();
+            } catch (error) {
+                console.error('Ошибка бронирования:', error);
+                showNotification('Ошибка бронирования', 'error');
+            }
+        }
+
+        async function cancelBooking(bookingId) {
+            if (!confirm('Вы уверены, что хотите отменить бронирование?')) return;
+
+            try {
+                showNotification('Бронирование отменено', 'success');
+                loadMyBookings();
+            } catch (error) {
+                console.error('Ошибка отмены:', error);
+                showNotification('Ошибка отмены бронирования', 'error');
+            }
+        }
+
+        function showAddSpecialDate() {
+            document.getElementById('addSpecialDateForm').classList.remove('hidden');
+        }
+
+        function hideAddSpecialDate() {
+            document.getElementById('addSpecialDateForm').classList.add('hidden');
+        }
+
+        async function addSpecialDate() {
+            const name = document.getElementById('specialDateName').value;
+            const startDate = document.getElementById('specialDateStart').value;
+            const endDate = document.getElementById('specialDateEnd').value;
+
+            if (!name || !startDate || !endDate) {
+                showNotification('Заполните все поля', 'error');
+                return;
+            }
+
+            try {
+                showNotification('Особая дата добавлена!', 'success');
+                hideAddSpecialDate();
+                loadSpecialDates();
+            } catch (error) {
+                console.error('Ошибка добавления:', error);
+                showNotification('Ошибка добавления особой даты', 'error');
+            }
+        }
+
+        function showQueueManagement() {
+            document.getElementById('queueManagement').classList.remove('hidden');
+            loadQueueManagement();
+        }
+
+        async function startAllocation() {
+            if (!confirm('Запустить распределение особых дат? Это действие нельзя отменить.')) return;
+
+            try {
+                showNotification('Распределение запущено!', 'success');
+                loadQueueManagement();
+            } catch (error) {
+                console.error('Ошибка запуска:', error);
+                showNotification('Ошибка запуска распределения', 'error');
+            }
+        }
+
+        async function moveUp(userId) {
+            try {
+                showNotification('Позиция изменена', 'success');
+                loadQueueManagement();
+            } catch (error) {
+                console.error('Ошибка перемещения:', error);
+                showNotification('Ошибка перемещения', 'error');
+            }
+        }
+
+        async function moveDown(userId) {
+            try {
+                showNotification('Позиция изменена', 'success');
+                loadQueueManagement();
+            } catch (error) {
+                console.error('Ошибка перемещения:', error);
+                showNotification('Ошибка перемещения', 'error');
+            }
+        }
+
+        function toggleNotifications() {
+            const status = document.getElementById('notificationStatus');
+            if (status.textContent.includes('выключены')) {
+                status.textContent = '🔔 Уведомления включены';
+                tg.enableClosingConfirmation();
+            } else {
+                status.textContent = '🔕 Уведомления выключены';
+                tg.disableClosingConfirmation();
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ru-RU');
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

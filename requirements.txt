@@ -1,0 +1,14 @@
+# SmartStay Bot Dependencies
+# Зависимости для бота SmartStay
+
+# Telegram Bot API
+python-telegram-bot==20.7
+
+# Environment variables management
+python-dotenv==1.0.0
+
+# SQLite3 is built into Python, no additional dependencies needed
+
+# Additional utilities (optional)
+# requests==2.31.0
+# asyncio-throttle==1.0.2
